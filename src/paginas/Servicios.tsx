@@ -1,8 +1,8 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import TarjetaServicioCatalogo from "../componentes/moleculas/TarjetaServicioCatalogo";
-import { obtenerServicios } from "../servicios/serviciosCRUD";
+import { obtenerServiciosApi } from "../servicios/serviciosApi";
 import type { Servicio } from "../datos/servicios";
 
 function normalizarTexto(texto: string): string {
@@ -13,9 +13,14 @@ function normalizarTexto(texto: string): string {
 }
 
 function Servicios() {
-  const [servicios] = useState<Servicio[]>(
-    () => obtenerServicios()
-  );
+  const [servicios, setServicios] =
+    useState<Servicio[]>([]);
+
+  const [cargando, setCargando] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
 
   const [busqueda, setBusqueda] = useState("");
   const [tipo, setTipo] = useState("Todos");
@@ -50,6 +55,66 @@ function Servicios() {
     setTipo("Todos");
     setModalidad("Todas");
   };
+
+  useEffect(() => {
+
+    const cargarServicios = async () => {
+      try {
+
+        setCargando(true);
+        setError("");
+
+        const datos = await obtenerServiciosApi();
+
+        setServicios(datos);
+
+      } catch (error) {
+
+        console.error(error);
+
+        setError(
+          "No fue posible cargar los servicios."
+        );
+
+      } finally {
+
+        setCargando(false);
+
+      }
+    };
+
+    cargarServicios();
+
+  }, []);
+
+  if (cargando) {
+    return (
+      <div className="container my-5 text-center">
+        <div
+          className="spinner-border text-success"
+          role="status"
+        >
+          <span className="visually-hidden">
+            Cargando...
+          </span>
+        </div>
+
+        <p className="mt-3">
+          Cargando servicios...
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container my-5">
+        <div className="alert alert-danger text-center">
+          {error}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section className="container my-5">

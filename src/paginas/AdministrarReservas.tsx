@@ -1,27 +1,47 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import type { Reserva } from "../datos/reserva";
 import { profesionales } from "../datos/profesionales";
 
 import { obtenerServicios } from "../servicios/serviciosCRUD";
 
 import {
-  obtenerReservas,
-  cancelarReserva,
-} from "../servicios/reservasCRUD";
+  obtenerReservasApi,
+  cancelarReservaApi,
+  type Reserva,
+} from "../servicios/reservasApi";
 
 function AdministrarReservas() {
 
-  const [reservas, setReservas] = useState<Reserva[]>(
-    () => obtenerReservas()
-  );
+  const [reservas, setReservas] =
+    useState<Reserva[]>([]);
 
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState("Todos");
   const [profesionalId, setProfesionalId] = useState("Todos");
 
-  const [mensaje, setMensaje] = useState("");
-  const [error, setError] = useState("");
+  useEffect(() => {
+
+    const cargarReservas = async () => {
+
+      try {
+
+        const datos =
+          await obtenerReservasApi();
+
+        setReservas(datos);
+
+      } catch (error) {
+
+        console.error(
+          "Error al cargar reservas:",
+          error
+        );
+      }
+    };
+
+    cargarReservas();
+
+  }, []);
 
   const servicios = obtenerServicios();
 
@@ -66,31 +86,21 @@ function AdministrarReservas() {
     );
   });
 
-  const handleCancelarReserva = (id: number) => {
-
-    const confirmar = window.confirm(
-      "¿Deseas cancelar esta reserva?"
-    );
-
-    if (!confirmar) {
-      return;
-    }
-
+  const handleCancelarReserva = async (
+    id: number
+  ) => {
     try {
-      cancelarReserva(id);
+      await cancelarReservaApi(id);
 
-      setReservas(obtenerReservas());
+      const datos =
+        await obtenerReservasApi();
 
-      setMensaje("Reserva cancelada correctamente.");
-      setError("");
+      setReservas(datos);
 
-    } catch (err) {
-      setMensaje("");
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No fue posible cancelar la reserva."
+    } catch (error) {
+      console.error(
+        "Error al cancelar la reserva:",
+        error
       );
     }
   };
@@ -208,18 +218,6 @@ function AdministrarReservas() {
         </div>
 
       </div>
-
-      {mensaje && (
-        <div className="alert alert-success" role="status">
-          {mensaje}
-        </div>
-      )}
-
-      {error && (
-        <div className="alert alert-danger" role="alert">
-          {error}
-        </div>
-      )}
 
       <h2 className="fs-4 text-success mb-3">
         Reservas encontradas: {reservasFiltradas.length}

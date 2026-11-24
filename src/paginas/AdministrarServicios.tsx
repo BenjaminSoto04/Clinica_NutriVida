@@ -1,20 +1,42 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 import type { Servicio } from "../datos/servicios";
 
 import {
-  obtenerServicios,
-  crearServicio,
-  actualizarServicio,
-  eliminarServicio,
-} from "../servicios/serviciosCRUD";
+  obtenerServiciosApi,
+  crearServicioApi,
+  actualizarServicioApi,
+  eliminarServicioApi,
+} from "../servicios/serviciosApi";
 
 function AdministrarServicios() {
 
   const [listaServicios, setListaServicios] =
-    useState<Servicio[]>(() => obtenerServicios());
+    useState<Servicio[]>([]);
+
+  const [cargando, setCargando] =
+    useState(true);
+
+  const cargarServicios = async () => {
+    try {
+      setCargando(true);
+
+      const datos = await obtenerServiciosApi();
+
+      setListaServicios(datos);
+    } catch (error) {
+      console.error(error);
+      setError("No fue posible cargar los servicios.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarServicios();
+  }, []);
 
   const [nombre, setNombre] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -56,7 +78,9 @@ function AdministrarServicios() {
     });
   };
 
-  const guardarServicio = (e: FormEvent<HTMLFormElement>) => {
+  const guardarServicio = async (
+    e: FormEvent<HTMLFormElement>
+  ) => {
 
     e.preventDefault();
 
@@ -104,12 +128,7 @@ function AdministrarServicios() {
       (servicio) => servicio.id === idEditando
     );
 
-    const nuevoId =
-      idEditando ??
-      Math.max(0, ...listaServicios.map((s) => s.id)) + 1;
-
-    const nuevoServicio: Servicio = {
-      id: nuevoId,
+    const nuevoServicio: Omit<Servicio, "id"> = {
       codigo: codigoNormalizado,
       nombre: nombre.trim(),
       tipo,
@@ -128,27 +147,33 @@ function AdministrarServicios() {
 
       if (idEditando !== null) {
 
-        actualizarServicio(nuevoServicio);
+        await actualizarServicioApi(
+          idEditando,
+          nuevoServicio
+        );
 
         setMensaje("Servicio actualizado correctamente.");
 
       } else {
 
-        crearServicio(nuevoServicio);
+        await crearServicioApi(nuevoServicio);
 
         setMensaje("Servicio creado correctamente.");
       }
 
-      setListaServicios(obtenerServicios());
+      await cargarServicios();
 
       limpiarFormulario();
 
-    } catch {
+    } catch (error) {
+
+      console.error(error);
+
       setError("No fue posible guardar el servicio.");
     }
   };
 
-  const borrarServicio = (id: number) => {
+  const borrarServicio = async (id: number) => {
 
     const confirmar = window.confirm(
       "¿Estás seguro de que deseas eliminar este servicio?"
@@ -160,9 +185,9 @@ function AdministrarServicios() {
 
     try {
 
-      eliminarServicio(id);
+      await eliminarServicioApi(id);
 
-      setListaServicios(obtenerServicios());
+      await cargarServicios();
 
       if (idEditando === id) {
         limpiarFormulario();
@@ -182,6 +207,25 @@ function AdministrarServicios() {
     setError("");
     setMensaje("");
   };
+
+  if (cargando) {
+    return (
+      <section className="container my-5 text-center">
+        <div
+          className="spinner-border text-success"
+          role="status"
+        >
+          <span className="visually-hidden">
+            Cargando...
+          </span>
+        </div>
+
+        <p className="mt-3">
+          Cargando servicios...
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className="container my-5">

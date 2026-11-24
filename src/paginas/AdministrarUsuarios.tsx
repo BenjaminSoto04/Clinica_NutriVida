@@ -1,20 +1,45 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { RolUsuario } from "../datos/usuario";
 import type { UsuarioRegistrado } from "../datos/usuarioRegistrado";
 
-import { obtenerUsuarios, crearUsuario, actualizarUsuario, eliminarUsuario, 
-  cambiarEstadoUsuario } from "../servicios/usuariosCRUD";
+import {
+  obtenerUsuariosApi,
+  crearUsuarioApi,
+  actualizarUsuarioApi,
+  eliminarUsuarioApi,
+} from "../servicios/usuariosApi";
 import { profesionales } from "../datos/profesionales";
 
 type FiltroRol = RolUsuario | "Todos";
 
 function AdministrarUsuarios() {
 
-  const [usuarios, setUsuarios] = useState<UsuarioRegistrado[]>(
-    () => obtenerUsuarios()
-  );
+  const [usuarios, setUsuarios] =
+    useState<UsuarioRegistrado[]>([]);
+
+  const [, setCargando] =
+    useState(true);
+
+  const cargarUsuarios = async () => {
+    try {
+      setCargando(true);
+
+      const datos = await obtenerUsuariosApi();
+
+      setUsuarios(datos);
+    } catch (error) {
+      console.error(error);
+      setError("No fue posible cargar los usuarios.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarUsuarios();
+  }, []);
 
   const [busqueda, setBusqueda] = useState("");
 
@@ -25,6 +50,7 @@ function AdministrarUsuarios() {
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [rut, setRut] = useState("");
+  const [password, setPassword] = useState("");
 
   const [rol, setRol] = useState<RolUsuario>("Cliente");
 
@@ -53,7 +79,7 @@ function AdministrarUsuarios() {
     return coincideBusqueda && coincideRol;
   });
 
-  const registrarUsuario = (e: React.FormEvent<HTMLFormElement>) => {
+  const registrarUsuario = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     setMensaje("");
@@ -101,10 +127,24 @@ function AdministrarUsuarios() {
       }
     }
 
+    if (
+      usuarioEditandoId === null &&
+      password.length < 4
+    ) {
+      setError(
+        "La contraseña debe tener al menos 4 caracteres."
+      );
+      return;
+    }
+
     const datosUsuario = {
       nombre: nombre.trim(),
       correo: correo.trim().toLowerCase(),
       rut: rut.trim(),
+      password:
+        password.trim() !== ""
+          ? password
+          : undefined,
       rol,
       region: region.trim(),
       comuna: comuna.trim(),
@@ -114,38 +154,55 @@ function AdministrarUsuarios() {
         rol === "Nutricionista" && profesionalId !== null
           ? profesionalId
           : undefined,
+
+      activo: true,
     };
 
     try {
+
       if (usuarioEditandoId === null) {
 
-        crearUsuario({
-          ...datosUsuario,
-          activo: true,
-        });
+        await crearUsuarioApi(datosUsuario);
 
-        setMensaje("Usuario registrado correctamente.");
-      } else {
-
-        actualizarUsuario(
-          usuarioEditandoId,
-          datosUsuario
+        setMensaje(
+          "Usuario registrado correctamente."
         );
 
-        setMensaje("Usuario actualizado correctamente.");
+      } else {
+
+        const usuarioActual = usuarios.find(
+          (usuario) =>
+            usuario.id === usuarioEditandoId
+        );
+
+        await actualizarUsuarioApi(
+          usuarioEditandoId,
+          {
+            ...datosUsuario,
+            activo: usuarioActual?.activo ?? true,
+          }
+        );
+
+        setMensaje(
+          "Usuario actualizado correctamente."
+        );
       }
 
-      setUsuarios(obtenerUsuarios());
+      await cargarUsuarios();
 
       limpiarFormulario();
 
       setMostrarFormulario(false);
+
     } catch (error) {
-      if (error instanceof Error) {
-        setError(error.message);
-      } else {
-        setError("No fue posible guardar el usuario.");
-      }
+
+      console.error(error);
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "No fue posible guardar el usuario."
+      );
     }
   };
 
@@ -180,6 +237,7 @@ function AdministrarUsuarios() {
     setNombre("");
     setCorreo("");
     setRut("");
+    setPassword("");
 
     setRol("Cliente");
 
@@ -190,7 +248,7 @@ function AdministrarUsuarios() {
     setError("");
   };
 
-  const handleEliminarUsuario = (id: number) => {
+  const handleEliminarUsuario = async (id: number) => {
 
     const confirmar = window.confirm(
       "¿Estás seguro de que deseas eliminar este usuario?"
@@ -201,9 +259,9 @@ function AdministrarUsuarios() {
     }
 
     try {
-      eliminarUsuario(id);
+      await eliminarUsuarioApi(id);
 
-      setUsuarios(obtenerUsuarios());
+      await cargarUsuarios();
 
       if (usuarioEditandoId === id) {
         limpiarFormulario();
@@ -224,28 +282,38 @@ function AdministrarUsuarios() {
     }
   };
 
-  const handleCambiarEstado = (
+  const handleCambiarEstado = async (
     id: number,
-    estadoActual: boolean
+    nuevoEstado: boolean
   ) => {
-    const nuevoEstado = !estadoActual;
 
-    const accion = nuevoEstado
-      ? "activar"
-      : "desactivar";
-
-    const confirmar = window.confirm(
-      `¿Deseas ${accion} este usuario?`
+    const usuario = usuarios.find(
+      (item) => item.id === id
     );
 
-    if (!confirmar) {
+    if (!usuario) {
+      setError("Usuario no encontrado.");
       return;
     }
 
     try {
-      cambiarEstadoUsuario(id, nuevoEstado);
 
-      setUsuarios(obtenerUsuarios());
+      await actualizarUsuarioApi(
+        id,
+        {
+          nombre: usuario.nombre,
+          correo: usuario.correo,
+          rut: usuario.rut,
+          rol: usuario.rol,
+          region: usuario.region,
+          comuna: usuario.comuna,
+          direccion: usuario.direccion,
+          profesionalId: usuario.profesionalId,
+          activo: nuevoEstado,
+        }
+      );
+
+      await cargarUsuarios();
 
       setError("");
 
@@ -255,13 +323,13 @@ function AdministrarUsuarios() {
           : "Usuario desactivado correctamente."
       );
 
-    } catch (err) {
-      setMensaje("");
+    } catch (error) {
 
+      console.error(error);
+
+      setMensaje("");
       setError(
-        err instanceof Error
-          ? err.message
-          : "No fue posible cambiar el estado."
+        "No fue posible cambiar el estado del usuario."
       );
     }
   };
@@ -378,6 +446,30 @@ function AdministrarUsuarios() {
                     Ingresa el RUT con su dígito verificador.
                     Ejemplo: 12345678-5.
                   </small>
+                </div>
+
+                <div className="col-12 col-md-6">
+                  <label
+                    htmlFor="passwordNuevo"
+                    className="form-label"
+                  >
+                    Contraseña
+                  </label>
+
+                  <input
+                    id="passwordNuevo"
+                    type="password"
+                    className="form-control"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required={usuarioEditandoId === null}
+                  />
+
+                  {usuarioEditandoId !== null && (
+                    <small className="text-secondary">
+                      Déjala vacía para mantener la contraseña actual.
+                    </small>
+                  )}
                 </div>
 
                 <div className="col-12 col-md-6">

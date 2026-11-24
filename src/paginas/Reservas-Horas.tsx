@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-import { profesionales } from "../datos/profesionales";
 import { obtenerServicios } from "../servicios/serviciosCRUD";
-import { crearReserva } from "../servicios/reservasCRUD";
+
+import {
+  crearReservaApi,
+} from "../servicios/reservasApi";
+
+import {
+  obtenerProfesionalesApi,
+  type Profesional,
+} from "../servicios/profesionalesApi";
+
 import { validarRut } from "../utils/validarRut";
 import { obtenerHorasDisponibles } from "../utils/disponibilidad";
 
 import type { Servicio } from "../datos/servicios";
-import type { Reserva } from "../datos/reserva";
+import type { NuevaReserva } from "../servicios/reservasApi";
 
 function ReservasHoras() {
 
@@ -24,6 +32,31 @@ function ReservasHoras() {
 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+
+  const [profesionales, setProfesionales] =
+    useState<Profesional[]>([]);
+
+  useEffect(() => {
+    const cargarProfesionales = async () => {
+      try {
+        const datos =
+          await obtenerProfesionalesApi();
+
+        setProfesionales(
+          datos.filter(
+            (profesional) => profesional.activo
+          )
+        );
+      } catch (error) {
+        console.error(
+          "Error al cargar profesionales:",
+          error
+        );
+      }
+    };
+
+    cargarProfesionales();
+  }, []);
 
   const horasDisponibles = obtenerHorasDisponibles(
     Number(profesionalId),
@@ -46,7 +79,7 @@ function ReservasHoras() {
     setHora("");
   };
 
-  const guardarReserva = (
+  const guardarReserva = async (
     e: FormEvent<HTMLFormElement>
   ) => {
 
@@ -120,23 +153,22 @@ function ReservasHoras() {
       return;
     }
 
-    const nuevaReserva: Reserva = {
-      id: Date.now(),
+    const nuevaReserva: NuevaReserva = {
       rut: rut
         .replace(/\./g, "")
         .replace(/-/g, "")
         .trim()
         .toUpperCase(),
+
       servicioId: Number(servicioId),
       profesionalId: Number(profesionalId),
       fecha,
       hora,
-      estado: "Confirmada",
     };
 
     try {
 
-      crearReserva(nuevaReserva);
+      await crearReservaApi(nuevaReserva);
 
       setMensaje("¡Tu reserva fue registrada correctamente!");
 

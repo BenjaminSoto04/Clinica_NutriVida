@@ -5,9 +5,9 @@ import { useNavigate } from "react-router-dom";
 import { validarRut } from "../utils/validarRut";
 import { regiones } from "../datos/regiones";
 
-import type { UsuarioSesion } from "../datos/usuario";
-
-import { crearUsuario } from "../servicios/usuariosCRUD";
+import {
+  registrarUsuarioApi,
+} from "../servicios/authApi";
 
 function RegistroUsuario() {
 
@@ -33,7 +33,7 @@ function RegistroUsuario() {
   const comunasDisponibles =
     regionSeleccionada?.comunas ?? [];
 
-  const registrar = (
+  const registrar = async (
     e: FormEvent<HTMLFormElement>
   ) => {
 
@@ -89,39 +89,37 @@ function RegistroUsuario() {
     .toUpperCase();
 
     try {
-    const usuarioCreado = crearUsuario({
-        nombre: `${nombres.trim()} ${apellidos.trim()}`,
-        correo: correo.trim().toLowerCase(),
-        rut: rutNormalizado,
-        rol: "Cliente",
-        region,
-        comuna,
-        direccion: direccion.trim(),
-        activo: true,
-    });
 
-    const nuevoUsuario: UsuarioSesion = {
-        nombre: usuarioCreado.nombre,
-        correo: usuarioCreado.correo,
-        rol: usuarioCreado.rol,
-        rut: usuarioCreado.rut,
-        region: usuarioCreado.region,
-        comuna: usuarioCreado.comuna,
-        direccion: usuarioCreado.direccion,
-    };
+      const usuarioCreado =
+        await registrarUsuarioApi({
+          nombre: `${nombres.trim()} ${apellidos.trim()}`,
+          correo: correo.trim().toLowerCase(),
+          rut: rutNormalizado,
+          password: clave,
+          region,
+          comuna,
+          direccion: direccion.trim(),
+        });
 
-    sessionStorage.setItem(
-        "nutrivida_sesion_demo",
-        JSON.stringify(nuevoUsuario)
-    );
+      console.log(
+        "Usuario creado correctamente:",
+        usuarioCreado
+      );
 
-    navigate("/usuario", { replace: true });
+      navigate("/login", { replace: true });
+
     } catch (error) {
-    if (error instanceof Error) {
-        setError(error.message);
-    } else {
-        setError("No fue posible registrar al usuario.");
-    }
+
+      console.error(
+        "Error al crear usuario:",
+        error
+      );
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "No fue posible registrar el usuario."
+      );
     }
 
     navigate("/usuario", { replace: true });

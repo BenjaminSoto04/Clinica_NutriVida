@@ -2,7 +2,9 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { iniciarSesionDemo } from "../servicios/autenticacionDemo";
+import {
+  iniciarSesionApi
+} from "../servicios/authApi";
 
 function InicioSesion() {
 
@@ -12,7 +14,7 @@ function InicioSesion() {
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
 
-  const ingresar = (e: FormEvent<HTMLFormElement>) => {
+  const ingresar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     setError("");
@@ -34,19 +36,50 @@ function InicioSesion() {
       return;
     }
 
-    const usuario = iniciarSesionDemo(correo, clave);
+    try {
 
-    if (!usuario) {
-      setError("Correo o contraseña incorrectos.");
-      return;
-    }
+      const usuario =
+        await iniciarSesionApi(
+          correo.trim().toLowerCase(),
+          clave
+        );
 
-    if (usuario.rol === "Administrador") {
-      navigate("/admin");
-    } else if (usuario.rol === "Nutricionista") {
-      navigate("/nutricionista");
-    } else {
-      navigate("/usuario");
+      localStorage.setItem(
+        "nutrivida_token",
+        usuario.token
+      );
+
+      localStorage.setItem(
+        "nutrivida_usuario",
+        JSON.stringify(usuario)
+      );
+
+      if (
+        usuario.rol === "Administrador"
+      ) {
+
+        navigate("/admin");
+
+      } else if (
+        usuario.rol === "Nutricionista"
+      ) {
+
+        navigate("/nutricionista");
+
+      } else {
+
+        navigate("/usuario");
+      }
+
+    } catch (error) {
+
+      console.error(error);
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "No fue posible iniciar sesión."
+      );
     }
   };
 

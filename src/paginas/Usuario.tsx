@@ -1,17 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
-import type { Reserva } from "../datos/reserva";
+import type { Reserva } from "../servicios/reservasApi";
 
 import {
-  obtenerSesionDemo,
-  cerrarSesionDemo,
-} from "../servicios/autenticacionDemo";
-
-import {
-  obtenerReservas,
-  cancelarReserva,
-} from "../servicios/reservasCRUD";
+  cancelarReservaApi,
+  obtenerReservasPorRutApi,
+} from "../servicios/reservasApi";
 
 import { obtenerServicios } from "../servicios/serviciosCRUD";
 
@@ -19,14 +14,56 @@ function Usuario() {
 
   const navigate = useNavigate();
 
-  const [usuario] = useState(() => obtenerSesionDemo());
+  const [usuario] = useState(() => {
 
-  const [reservas, setReservas] = useState<Reserva[]>(
-    () => obtenerReservas()
-  );
+    const datos =
+      localStorage.getItem("nutrivida_usuario");
+
+    if (!datos) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(datos);
+    } catch {
+      return null;
+    }
+  });
+
+  const [reservas, setReservas] = useState<Reserva[]>([]);
 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+
+    const cargarReservas = async () => {
+
+      if (!usuario?.rut) {
+        return;
+      }
+
+      try {
+
+        const datos =
+          await obtenerReservasPorRutApi(
+            usuario.rut
+          );
+
+        setReservas(datos);
+
+      } catch (error) {
+
+        console.error(
+          "Error al cargar reservas:",
+          error
+        );
+      }
+    };
+
+    cargarReservas();
+
+  }, [usuario]);
 
   if (!usuario || usuario.rol !== "Cliente") {
     return <Navigate to="/login" replace />;
@@ -50,8 +87,8 @@ function Usuario() {
 
     return servicio?.nombre ?? "Servicio no disponible";
   };
-
-  const handleCancelar = (id: number) => {
+  
+  const handleCancelar = async (id: number) => {
 
     const confirmar = window.confirm(
       "¿Estás seguro de que deseas cancelar esta cita?"
@@ -62,9 +99,14 @@ function Usuario() {
     }
 
     try {
-      cancelarReserva(id);
+      await cancelarReservaApi(id);
 
-      setReservas(obtenerReservas());
+      if (usuario?.rut) {
+        const datos =
+          await obtenerReservasPorRutApi(usuario.rut);
+
+        setReservas(datos);
+      }
 
       setMensaje("La cita fue cancelada correctamente.");
       setError("");
@@ -76,7 +118,9 @@ function Usuario() {
   };
 
   const handleCerrarSesion = () => {
-    cerrarSesionDemo();
+    localStorage.removeItem("nutrivida_token");
+    localStorage.removeItem("nutrivida_usuario");
+
     navigate("/login", { replace: true });
   };
 

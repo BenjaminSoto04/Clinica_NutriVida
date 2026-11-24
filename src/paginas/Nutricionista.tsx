@@ -1,18 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
-import type { Reserva } from "../datos/reserva";
-
 import {
-  obtenerSesionDemo,
-  cerrarSesionDemo,
-} from "../servicios/autenticacionDemo";
-
-import {
-  obtenerReservas,
-  completarAtencion,
-  cancelarReserva,
-} from "../servicios/reservasCRUD";
+  obtenerReservasPorProfesionalApi,
+  atenderReservaApi,
+  cancelarReservaApi,
+  type Reserva,
+} from "../servicios/reservasApi";
 
 import { obtenerServicios } from "../servicios/serviciosCRUD";
 
@@ -20,14 +14,53 @@ function Nutricionista() {
 
   const navigate = useNavigate();
 
-  const [usuario] = useState(() => obtenerSesionDemo());
+  const [usuario] = useState(() => {
 
-  const [reservas, setReservas] = useState<Reserva[]>(
-    () => obtenerReservas()
-  );
+    const datos =
+      localStorage.getItem("nutrivida_usuario");
 
-  const [mensaje, setMensaje] = useState("");
-  const [error, setError] = useState("");
+    if (!datos) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(datos);
+    } catch {
+      return null;
+    }
+  });
+
+  const [reservas, setReservas] =
+    useState<Reserva[]>([]);
+  useEffect(() => {
+
+    const cargarReservas = async () => {
+
+      if (!usuario?.profesionalId) {
+        return;
+      }
+
+      try {
+
+        const datos =
+          await obtenerReservasPorProfesionalApi(
+            usuario.profesionalId
+          );
+
+        setReservas(datos);
+
+      } catch (error) {
+
+        console.error(
+          "Error al cargar reservas del profesional:",
+          error
+        );
+      }
+    };
+
+    cargarReservas();
+
+  }, [usuario]);
 
   if (
     !usuario ||
@@ -56,50 +89,52 @@ function Nutricionista() {
     return servicio?.nombre ?? "Servicio no disponible";
   };
 
-  const handleCompletar = (id: number) => {
-
+  const handleCompletar = async (id: number) => {
     try {
-      completarAtencion(id);
+      await atenderReservaApi(id);
 
-      setReservas(obtenerReservas());
-      setMensaje("Atención registrada como realizada.");
-      setError("");
+      if (usuario?.profesionalId) {
+        const datos =
+          await obtenerReservasPorProfesionalApi(
+            usuario.profesionalId
+          );
 
-    } catch (err) {
-      setMensaje("");
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No fue posible completar la atención."
+        setReservas(datos);
+      }
+
+    } catch (error) {
+      console.error(
+        "Error al completar la reserva:",
+        error
       );
     }
   };
 
-  const handleCancelar = (id: number) => {
-
-    const confirmar = window.confirm(
-      "¿Deseas cancelar esta reserva?"
-    );
-
-    if (!confirmar) {
-      return;
-    }
-
+  const handleCancelar = async (id: number) => {
     try {
-      cancelarReserva(id);
+      await cancelarReservaApi(id);
 
-      setReservas(obtenerReservas());
-      setMensaje("Reserva cancelada correctamente.");
-      setError("");
+      if (usuario?.profesionalId) {
+        const datos =
+          await obtenerReservasPorProfesionalApi(
+            usuario.profesionalId
+          );
 
-    } catch {
-      setMensaje("");
-      setError("No fue posible cancelar la reserva.");
+        setReservas(datos);
+      }
+
+    } catch (error) {
+      console.error(
+        "Error al cancelar la reserva:",
+        error
+      );
     }
-  };
+};
 
   const handleCerrarSesion = () => {
-    cerrarSesionDemo();
+    localStorage.removeItem("nutrivida_token");
+    localStorage.removeItem("nutrivida_usuario");
+
     navigate("/login", { replace: true });
   };
 
@@ -190,18 +225,6 @@ function Nutricionista() {
 
           </div>
         </div>
-
-        {mensaje && (
-          <div className="alert alert-success" role="status">
-            {mensaje}
-          </div>
-        )}
-
-        {error && (
-          <div className="alert alert-danger" role="alert">
-            {error}
-          </div>
-        )}
 
         <h2 className="fs-4 text-success mb-3">
           Agenda de Pacientes ({misReservas.length})

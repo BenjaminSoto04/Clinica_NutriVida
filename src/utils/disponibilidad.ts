@@ -9,25 +9,25 @@ interface HorarioProfesional {
 
 const horarios: HorarioProfesional[] = [
   {
-    profesionalId: 1,
+    profesionalId: 6,
     dias: [1, 2, 3, 4],
     horaInicio: "09:00",
     horaFin: "14:00",
   },
   {
-    profesionalId: 2,
+    profesionalId: 7,
     dias: [2, 3, 4, 5],
     horaInicio: "14:00",
     horaFin: "19:30",
   },
   {
-    profesionalId: 3,
+    profesionalId: 8,
     dias: [1, 3, 5],
     horaInicio: "10:00",
     horaFin: "16:00",
   },
   {
-    profesionalId: 4,
+    profesionalId: 9,
     dias: [1, 2, 3, 4, 5],
     horaInicio: "09:00",
     horaFin: "13:00",

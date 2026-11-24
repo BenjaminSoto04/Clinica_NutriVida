@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
-import {
-  obtenerSesionDemo,
-  cerrarSesionDemo,
-} from "../servicios/autenticacionDemo";
-
 import { obtenerServicios } from "../servicios/serviciosCRUD";
 import { obtenerReservas } from "../servicios/reservasCRUD";
 
@@ -13,7 +8,21 @@ function Admin() {
 
   const navigate = useNavigate();
 
-  const [usuario] = useState(() => obtenerSesionDemo());
+  const [usuario] = useState(() => {
+
+    const datos =
+      localStorage.getItem("nutrivida_usuario");
+
+    if (!datos) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(datos);
+    } catch {
+      return null;
+    }
+  });
 
   const servicios = obtenerServicios();
   const reservas = obtenerReservas();
@@ -35,7 +44,8 @@ function Admin() {
   ).length;
 
   const cerrarSesion = () => {
-    cerrarSesionDemo();
+    localStorage.removeItem("nutrivida_token");
+    localStorage.removeItem("nutrivida_usuario");
     navigate("/login", { replace: true });
   };
 
