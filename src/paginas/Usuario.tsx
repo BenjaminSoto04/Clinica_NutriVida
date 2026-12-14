@@ -8,7 +8,8 @@ import {
   obtenerReservasPorRutApi,
 } from "../servicios/reservasApi";
 
-import { obtenerServicios } from "../servicios/serviciosCRUD";
+import { obtenerServiciosApi } from "../servicios/serviciosApi";
+import type { Servicio } from "../datos/servicios";
 
 function Usuario() {
 
@@ -31,38 +32,28 @@ function Usuario() {
   });
 
   const [reservas, setReservas] = useState<Reserva[]>([]);
+  const [servicios, setServicios] = useState<Servicio[]>([]);
 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-
-    const cargarReservas = async () => {
-
-      if (!usuario?.rut) {
-        return;
-      }
-
+    const cargarDatos = async () => {
       try {
+        const datosServicios = await obtenerServiciosApi();
+        setServicios(datosServicios);
 
-        const datos =
-          await obtenerReservasPorRutApi(
-            usuario.rut
-          );
-
-        setReservas(datos);
-
+        if (usuario?.rut) {
+          const datosReservas =
+            await obtenerReservasPorRutApi(usuario.rut);
+          setReservas(datosReservas);
+        }
       } catch (error) {
-
-        console.error(
-          "Error al cargar reservas:",
-          error
-        );
+        console.error("Error al cargar datos del usuario:", error);
       }
     };
 
-    cargarReservas();
-
+    cargarDatos();
   }, [usuario]);
 
   if (!usuario || usuario.rol !== "Cliente") {
@@ -79,8 +70,6 @@ function Usuario() {
           normalizarRut(usuario.rut ?? "")
       )
     : [];
-
-  const servicios = obtenerServicios();
 
   const nombreServicio = (id: number) => {
     const servicio = servicios.find((s) => s.id === id);

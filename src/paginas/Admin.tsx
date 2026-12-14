@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
-import { obtenerServicios } from "../servicios/serviciosCRUD";
-import { obtenerReservas } from "../servicios/reservasCRUD";
+import { obtenerServiciosApi } from "../servicios/serviciosApi";
+import { obtenerReservasApi, type Reserva } from "../servicios/reservasApi";
+import type { Servicio } from "../datos/servicios";
 
 function Admin() {
 
@@ -24,8 +25,27 @@ function Admin() {
     }
   });
 
-  const servicios = obtenerServicios();
-  const reservas = obtenerReservas();
+  const [servicios, setServicios] = useState<Servicio[]>([]);
+  const [reservas, setReservas] = useState<Reserva[]>([]);
+
+  useEffect(() => {
+    const cargarResumen = async () => {
+      try {
+        const [datosServicios, datosReservas] =
+          await Promise.all([
+            obtenerServiciosApi(),
+            obtenerReservasApi(),
+          ]);
+
+        setServicios(datosServicios);
+        setReservas(datosReservas);
+      } catch (error) {
+        console.error("Error al cargar el panel administrativo:", error);
+      }
+    };
+
+    cargarResumen();
+  }, []);
 
   const totalServicios = servicios.length;
 

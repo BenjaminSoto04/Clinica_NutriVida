@@ -6,6 +6,8 @@ export interface Profesional {
   telefono: string;
   descripcion: string;
   imagen: string;
+  modalidad: string;
+  horario: string;
   activo: boolean;
 }
 

@@ -17,10 +17,29 @@ export interface UsuarioGuardar {
   activo: boolean;
 }
 
+function headersAutenticados(
+  incluirJson = false
+): HeadersInit {
+  const token = localStorage.getItem("nutrivida_token");
+
+  const headers: Record<string, string> = {};
+
+  if (incluirJson) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
+}
+
 export async function obtenerUsuariosApi():
 Promise<UsuarioRegistrado[]> {
-
-  const respuesta = await fetch(API_URL);
+  const respuesta = await fetch(API_URL, {
+    headers: headersAutenticados(),
+  });
 
   if (!respuesta.ok) {
     throw new Error("No fue posible obtener los usuarios");
@@ -32,17 +51,17 @@ Promise<UsuarioRegistrado[]> {
 export async function crearUsuarioApi(
   usuario: UsuarioGuardar
 ): Promise<UsuarioRegistrado> {
-
   const respuesta = await fetch(API_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: headersAutenticados(true),
     body: JSON.stringify(usuario),
   });
 
   if (!respuesta.ok) {
-    throw new Error("No fue posible crear el usuario");
+    const detalle = await respuesta.text();
+    throw new Error(
+      detalle || "No fue posible crear el usuario"
+    );
   }
 
   return respuesta.json();
@@ -52,17 +71,17 @@ export async function actualizarUsuarioApi(
   id: number,
   usuario: UsuarioGuardar
 ): Promise<UsuarioRegistrado> {
-
   const respuesta = await fetch(`${API_URL}/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: headersAutenticados(true),
     body: JSON.stringify(usuario),
   });
 
   if (!respuesta.ok) {
-    throw new Error("No fue posible actualizar el usuario");
+    const detalle = await respuesta.text();
+    throw new Error(
+      detalle || "No fue posible actualizar el usuario"
+    );
   }
 
   return respuesta.json();
@@ -71,12 +90,15 @@ export async function actualizarUsuarioApi(
 export async function eliminarUsuarioApi(
   id: number
 ): Promise<void> {
-
   const respuesta = await fetch(`${API_URL}/${id}`, {
     method: "DELETE",
+    headers: headersAutenticados(),
   });
 
   if (!respuesta.ok) {
-    throw new Error("No fue posible eliminar el usuario");
+    const detalle = await respuesta.text();
+    throw new Error(
+      detalle || "No fue posible eliminar el usuario"
+    );
   }
 }

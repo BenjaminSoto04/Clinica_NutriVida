@@ -8,7 +8,8 @@ import {
   type Reserva,
 } from "../servicios/reservasApi";
 
-import { obtenerServicios } from "../servicios/serviciosCRUD";
+import { obtenerServiciosApi } from "../servicios/serviciosApi";
+import type { Servicio } from "../datos/servicios";
 
 function Nutricionista() {
 
@@ -32,33 +33,36 @@ function Nutricionista() {
 
   const [reservas, setReservas] =
     useState<Reserva[]>([]);
+  const [servicios, setServicios] =
+    useState<Servicio[]>([]);
+
   useEffect(() => {
 
-    const cargarReservas = async () => {
-
+    const cargarDatos = async () => {
       if (!usuario?.profesionalId) {
         return;
       }
 
       try {
+        const [datosReservas, datosServicios] =
+          await Promise.all([
+            obtenerReservasPorProfesionalApi(
+              usuario.profesionalId
+            ),
+            obtenerServiciosApi(),
+          ]);
 
-        const datos =
-          await obtenerReservasPorProfesionalApi(
-            usuario.profesionalId
-          );
-
-        setReservas(datos);
-
+        setReservas(datosReservas);
+        setServicios(datosServicios);
       } catch (error) {
-
         console.error(
-          "Error al cargar reservas del profesional:",
+          "Error al cargar datos del profesional:",
           error
         );
       }
     };
 
-    cargarReservas();
+    cargarDatos();
 
   }, [usuario]);
 
@@ -81,8 +85,6 @@ function Nutricionista() {
           `${b.fecha}T${b.hora}`
         )
     );
-
-  const servicios = obtenerServicios();
 
   const nombreServicio = (id: number): string => {
     const servicio = servicios.find((s) => s.id === id);

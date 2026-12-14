@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-import { obtenerServicios } from "../servicios/serviciosCRUD";
+import { obtenerServiciosApi } from "../servicios/serviciosApi";
 
 import {
   crearReservaApi,
+  obtenerReservasApi,
+  type Reserva,
 } from "../servicios/reservasApi";
 
 import {
@@ -20,9 +22,8 @@ import type { NuevaReserva } from "../servicios/reservasApi";
 
 function ReservasHoras() {
 
-  const [servicios] = useState<Servicio[]>(
-    () => obtenerServicios()
-  );
+  const [servicios, setServicios] =
+    useState<Servicio[]>([]);
 
   const [rut, setRut] = useState("");
   const [servicioId, setServicioId] = useState("");
@@ -36,31 +37,45 @@ function ReservasHoras() {
   const [profesionales, setProfesionales] =
     useState<Profesional[]>([]);
 
-  useEffect(() => {
-    const cargarProfesionales = async () => {
-      try {
-        const datos =
-          await obtenerProfesionalesApi();
+  const [reservas, setReservas] =
+    useState<Reserva[]>([]);
 
+  useEffect(() => {
+    const cargarDatos = async () => {
+      try {
+        const [datosServicios, datosProfesionales, datosReservas] =
+          await Promise.all([
+            obtenerServiciosApi(),
+            obtenerProfesionalesApi(),
+            obtenerReservasApi(),
+          ]);
+
+        setServicios(datosServicios);
         setProfesionales(
-          datos.filter(
+          datosProfesionales.filter(
             (profesional) => profesional.activo
           )
         );
+        setReservas(datosReservas);
       } catch (error) {
-        console.error(
-          "Error al cargar profesionales:",
-          error
+        console.error("Error al cargar datos de reserva:", error);
+        setError(
+          "No fue posible cargar los servicios, profesionales o reservas."
         );
       }
     };
 
-    cargarProfesionales();
+    cargarDatos();
   }, []);
 
+  const profesionalSeleccionado = profesionales.find(
+    (profesional) => profesional.id === Number(profesionalId)
+  );
+
   const horasDisponibles = obtenerHorasDisponibles(
-    Number(profesionalId),
-    fecha
+    profesionalSeleccionado,
+    fecha,
+    reservas
   );
 
   const hoy = new Date();
@@ -142,8 +157,9 @@ function ReservasHoras() {
     }
 
     const horasValidas = obtenerHorasDisponibles(
-      Number(profesionalId),
-      fecha
+      profesionalSeleccionado,
+      fecha,
+      reservas
     );
 
     if (!horasValidas.includes(hora)) {
@@ -168,7 +184,12 @@ function ReservasHoras() {
 
     try {
 
-      await crearReservaApi(nuevaReserva);
+      const reservaCreada = await crearReservaApi(nuevaReserva);
+
+      setReservas((actuales) => [
+        ...actuales,
+        reservaCreada,
+      ]);
 
       setMensaje("¡Tu reserva fue registrada correctamente!");
 

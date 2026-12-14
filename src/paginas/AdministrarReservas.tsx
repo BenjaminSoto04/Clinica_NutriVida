@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 
-import { profesionales } from "../datos/profesionales";
+import { obtenerServiciosApi } from "../servicios/serviciosApi";
+import type { Servicio } from "../datos/servicios";
 
-import { obtenerServicios } from "../servicios/serviciosCRUD";
+import {
+  obtenerProfesionalesApi,
+  type Profesional,
+} from "../servicios/profesionalesApi";
 
 import {
   obtenerReservasApi,
@@ -14,6 +18,10 @@ function AdministrarReservas() {
 
   const [reservas, setReservas] =
     useState<Reserva[]>([]);
+  const [servicios, setServicios] =
+    useState<Servicio[]>([]);
+  const [profesionales, setProfesionales] =
+    useState<Profesional[]>([]);
 
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState("Todos");
@@ -21,29 +29,29 @@ function AdministrarReservas() {
 
   useEffect(() => {
 
-    const cargarReservas = async () => {
-
+    const cargarDatos = async () => {
       try {
+        const [datosReservas, datosServicios, datosProfesionales] =
+          await Promise.all([
+            obtenerReservasApi(),
+            obtenerServiciosApi(),
+            obtenerProfesionalesApi(),
+          ]);
 
-        const datos =
-          await obtenerReservasApi();
-
-        setReservas(datos);
-
+        setReservas(datosReservas);
+        setServicios(datosServicios);
+        setProfesionales(datosProfesionales);
       } catch (error) {
-
         console.error(
-          "Error al cargar reservas:",
+          "Error al cargar datos de administración de reservas:",
           error
         );
       }
     };
 
-    cargarReservas();
+    cargarDatos();
 
   }, []);
-
-  const servicios = obtenerServicios();
 
   const obtenerNombreServicio = (id: number): string => {
     const servicio = servicios.find((item) => item.id === id);

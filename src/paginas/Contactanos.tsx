@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 
 import CampoTexto from "../componentes/atomos/CampoTexto";
+import { crearContactoApi } from "../servicios/contactoApi";
 
 function Contactanos() {
 
@@ -13,7 +14,7 @@ function Contactanos() {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
 
-  const enviarFormulario = (
+  const enviarFormulario = async (
     e: FormEvent<HTMLFormElement>
   ) => {
 
@@ -63,13 +64,28 @@ function Contactanos() {
       return;
     }
 
-    setMensaje(
-      "Formulario validado correctamente. Envío simulado."
-    );
+    try {
+      await crearContactoApi({
+        nombre_completo: nombreLimpio,
+        correo: correoLimpio,
+        mensaje: comentariosLimpios,
+      });
 
-    setNombre("");
-    setCorreo("");
-    setComentarios("");
+      setMensaje(
+        "Tu mensaje fue enviado correctamente."
+      );
+
+      setNombre("");
+      setCorreo("");
+      setComentarios("");
+    } catch (error) {
+      console.error(error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "No fue posible enviar el mensaje."
+      );
+    }
   };
 
   return (

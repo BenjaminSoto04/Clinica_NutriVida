@@ -10,7 +10,10 @@ import {
   actualizarUsuarioApi,
   eliminarUsuarioApi,
 } from "../servicios/usuariosApi";
-import { profesionales } from "../datos/profesionales";
+import {
+  obtenerProfesionalesApi,
+  type Profesional,
+} from "../servicios/profesionalesApi";
 
 type FiltroRol = RolUsuario | "Todos";
 
@@ -18,6 +21,8 @@ function AdministrarUsuarios() {
 
   const [usuarios, setUsuarios] =
     useState<UsuarioRegistrado[]>([]);
+  const [profesionales, setProfesionales] =
+    useState<Profesional[]>([]);
 
   const [, setCargando] =
     useState(true);
@@ -26,9 +31,18 @@ function AdministrarUsuarios() {
     try {
       setCargando(true);
 
-      const datos = await obtenerUsuariosApi();
+      const [datosUsuarios, datosProfesionales] =
+        await Promise.all([
+          obtenerUsuariosApi(),
+          obtenerProfesionalesApi(),
+        ]);
 
-      setUsuarios(datos);
+      setUsuarios(datosUsuarios);
+      setProfesionales(
+        datosProfesionales.filter(
+          (profesional) => profesional.activo
+        )
+      );
     } catch (error) {
       console.error(error);
       setError("No fue posible cargar los usuarios.");

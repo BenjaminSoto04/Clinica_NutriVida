@@ -121,8 +121,6 @@ function RegistroUsuario() {
           : "No fue posible registrar el usuario."
       );
     }
-
-    navigate("/usuario", { replace: true });
   };
 
   return (

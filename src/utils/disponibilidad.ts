@@ -1,33 +1,36 @@
-import { obtenerReservas } from "../servicios/reservasCRUD";
+import type { Profesional } from "../servicios/profesionalesApi";
+import type { Reserva } from "../servicios/reservasApi";
 
 interface HorarioProfesional {
-  profesionalId: number;
+  correo: string;
   dias: number[];
   horaInicio: string;
   horaFin: string;
 }
 
+// La disponibilidad se identifica por correo y no por ID de base de datos.
+// Así los horarios siguen funcionando aunque MySQL genere IDs diferentes.
 const horarios: HorarioProfesional[] = [
   {
-    profesionalId: 6,
+    correo: "carolina@demo.cl",
     dias: [1, 2, 3, 4],
     horaInicio: "09:00",
     horaFin: "14:00",
   },
   {
-    profesionalId: 7,
+    correo: "rodrigo@demo.cl",
     dias: [2, 3, 4, 5],
     horaInicio: "14:00",
     horaFin: "19:30",
   },
   {
-    profesionalId: 8,
+    correo: "daniela@demo.cl",
     dias: [1, 3, 5],
     horaInicio: "10:00",
     horaFin: "16:00",
   },
   {
-    profesionalId: 9,
+    correo: "felipe@demo.cl",
     dias: [1, 2, 3, 4, 5],
     horaInicio: "09:00",
     horaFin: "13:00",
@@ -43,16 +46,18 @@ const horasBase = [
 ];
 
 export function obtenerHorasDisponibles(
-  profesionalId: number,
-  fecha: string
+  profesional: Profesional | undefined,
+  fecha: string,
+  reservas: Reserva[]
 ): string[] {
-
-  if (!profesionalId || !fecha) {
+  if (!profesional || !fecha) {
     return [];
   }
 
   const horario = horarios.find(
-    (item) => item.profesionalId === profesionalId
+    (item) =>
+      item.correo.toLowerCase() ===
+      profesional.correo.toLowerCase()
   );
 
   if (!horario) {
@@ -71,17 +76,14 @@ export function obtenerHorasDisponibles(
     return [];
   }
 
-  const reservas = obtenerReservas();
-
   return horasBase.filter((hora) => {
-
     const dentroDelHorario =
       hora >= horario.horaInicio &&
       hora < horario.horaFin;
 
     const ocupada = reservas.some(
       (reserva) =>
-        reserva.profesionalId === profesionalId &&
+        reserva.profesionalId === profesional.id &&
         reserva.fecha === fecha &&
         reserva.hora === hora &&
         reserva.estado === "Confirmada"
